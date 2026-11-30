@@ -1275,7 +1275,16 @@ function Reports({ d, car, drv }) {
 
   return (
     <>
-      {/* PDF section at TOP */}
+      {/* Period selector + totals at TOP */}
+      <div className="row seg" style={{ marginBottom: 8 }}>{[['day', 'Daily'], ['month', 'Monthly'], ['year', 'Yearly']].map(([k, l]) => <button key={k} className={p === k ? 'on' : ''} onClick={() => setP(k)}>{l}</button>)}</div>
+      <div className="card">
+        {p === 'year'
+          ? <input type="number" value={val.year} onChange={(x) => setVal({ ...val, year: x.target.value })} />
+          : <input type={p === 'day' ? 'date' : 'month'} value={val[p]} onChange={(x) => setVal({ ...val, [p]: x.target.value })} />}
+      </div>
+      <div className="tot"><div><small className="mute">Earning</small><b className="earn"><Count v={E} /></b></div><div><small className="mute">Expense</small><b className="exp"><Count v={X} /></b></div><div><small className="mute">Net</small><b><Count v={E - X} /></b></div></div>
+
+      {/* PDF section below totals */}
       <div className="card" style={{ marginBottom: 14 }}>
         <b style={{ fontSize: 16 }}>Download Monthly PDF Report</b>
         <div className="row seg" style={{ margin: '10px 0 8px' }}>
@@ -1303,15 +1312,6 @@ function Reports({ d, car, drv }) {
           </button>
         </div>
       </div>
-
-      {/* Stats / filter below PDF section */}
-      <div className="row seg" style={{ marginBottom: 8 }}>{[['day', 'Daily'], ['month', 'Monthly'], ['year', 'Yearly']].map(([k, l]) => <button key={k} className={p === k ? 'on' : ''} onClick={() => setP(k)}>{l}</button>)}</div>
-      <div className="card">
-        {p === 'year'
-          ? <input type="number" value={val.year} onChange={(x) => setVal({ ...val, year: x.target.value })} />
-          : <input type={p === 'day' ? 'date' : 'month'} value={val[p]} onChange={(x) => setVal({ ...val, [p]: x.target.value })} />}
-      </div>
-      <div className="tot"><div><small className="mute">Earning</small><b className="earn"><Count v={E} /></b></div><div><small className="mute">Expense</small><b className="exp"><Count v={X} /></b></div><div><small className="mute">Net</small><b><Count v={E - X} /></b></div></div>
       <div className="row seg" style={{ marginBottom: 8 }}><button className={by === 'car' ? 'on' : ''} onClick={() => setBy('car')}>Car-wise</button><button className={by === 'driver' ? 'on' : ''} onClick={() => setBy('driver')}>Driver-wise</button></div>
       {rows.length === 0 && <p className="mute">Add a {by} first.</p>}
       {rows.map((r) => {
