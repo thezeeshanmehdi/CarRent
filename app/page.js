@@ -1,6 +1,18 @@
 'use client';
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { generateDriverPdf, generateCarPdf, downloadOrSharePdf } from '../lib/pdf';
+
+const scrollToTop = () => {
+  if (typeof window === 'undefined') return;
+  try {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  } catch {
+    window.scrollTo(0, 0);
+  }
+  if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+  document.documentElement.scrollTop = 0;
+  if (document.body) document.body.scrollTop = 0;
+};
 
 const local = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const rs = (n) => 'Rs ' + Math.round(n || 0).toLocaleString('en-US');
@@ -353,6 +365,23 @@ export default function App() {
     if (typeof navigator === 'undefined') return false;
     return /iPad|iPhone|iPod/.test(navigator.userAgent) || (typeof navigator.platform === 'string' && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   }, []);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    if (moreView === 'pin') return;
+    scrollToTop();
+    const raf = requestAnimationFrame(scrollToTop);
+    const t = setTimeout(scrollToTop, 0);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(t);
+    };
+  }, [tab, moreView, locked]);
 
   // Auto-lock when tab/app was closed or in background for > 2 minutes
   useEffect(() => {
@@ -870,7 +899,7 @@ export default function App() {
         </div>
       </header>
 
-      <main key={`${tab}-${moreView || ''}`} ref={(el) => { if (el) el.scrollTop = 0; }}>
+      <main key={`${tab}-${moreView || ''}`}>
         {loading && <p className="mute">Loading…</p>}
         {err && (
           <div className="card" style={{ background: '#fff5f5', border: '1.5px solid #f6c9cb' }}>
@@ -883,7 +912,7 @@ export default function App() {
           </div>
         )}
 
-        {moreView && <button className="back-btn ghost" onClick={() => { setMoreView(null); setTab(previousTab); }}>‹ Back</button>}
+        {moreView && <button className="back-btn ghost" onClick={() => { setMoreView(null); setTab(previousTab); scrollToTop(); }}>‹ Back</button>}
         {!moreView && tab === 'calendar' && <Cal d={d} edit={(col, record) => setRecordEditor({ col, record })} onEditDate={(dt) => { setPre({ date: dt }); setTab('entry'); }} />}
         {!moreView && tab === 'oil' && <OilHistory d={d} load={load} del={del} edit={(record) => setRecordEditor({ col: 'expenses', record })} add={(carId) => { setPre({ mode: 'expense', category: 'Oil change', carId }); setTab('entry'); }} />}
         {!moreView && tab === 'entry' && <Entry {...{ d, car, drv, carOpts, drvOpts, load, del, pre }} edit={(col, record) => setRecordEditor({ col, record })} />}
@@ -935,7 +964,7 @@ export default function App() {
       {moreOpen && (
         <MoreSheet
           onClose={() => setMoreOpen(false)}
-          openView={(view) => { setMoreOpen(false); setMoreView(view); }}
+          openView={(view) => { setMoreOpen(false); setMoreView(view); scrollToTop(); }}
           changePin={() => { setMoreOpen(false); setMoreView('pin'); setPinSheet(true); }}
           lock={handleLock}
           bioAvailable={bioAvailable}
@@ -966,7 +995,7 @@ export default function App() {
           </div>
         </div>
       )}
-      <nav>{[['reports', 'Reports'], ['calendar', 'Calendar'], ['entry', 'Entry'], ['oil', 'Oil History'], ['more', 'More']].map(([k, l]) => <button key={k} className={(k === 'more' ? moreOpen || !!moreView : !moreOpen && !moreView && tab === k) ? 'on' : ''} onClick={() => { if (k === 'more') { setPreviousTab(tab); setMoreOpen(true); } else { setMoreOpen(false); setMoreView(null); setPre(null); setTab(k); } }}><Ico k={k} />{l}</button>)}</nav>
+      <nav>{[['reports', 'Reports'], ['calendar', 'Calendar'], ['entry', 'Entry'], ['oil', 'Oil History'], ['more', 'More']].map(([k, l]) => <button key={k} className={(k === 'more' ? moreOpen || !!moreView : !moreOpen && !moreView && tab === k) ? 'on' : ''} onClick={() => { if (k === 'more') { setPreviousTab(tab); setMoreOpen(true); } else { setMoreOpen(false); setMoreView(null); setPre(null); setTab(k); scrollToTop(); } }}><Ico k={k} />{l}</button>)}</nav>
     </>
   );
 }

@@ -12,7 +12,7 @@
   --car-color:#f4f6f8;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{overflow-x:hidden;min-height:100%;background:var(--bg)}
+html{overflow-x:hidden;overflow-x:clip;min-height:100%;background:var(--bg)}
 body{
   margin:0;
   color:var(--ink);
@@ -20,7 +20,7 @@ body{
   font:15px/1.45 Outfit,system-ui,sans-serif;
   padding-bottom:calc(120px + env(safe-area-inset-bottom, 0px));
   font-variant-numeric:tabular-nums;
-  overflow-x:hidden;
+  overflow-x:clip;
   min-height:100vh;
   min-height:100dvh;
 }
