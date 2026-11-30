@@ -870,7 +870,7 @@ export default function App() {
         </div>
       </header>
 
-      <main key={`${tab}-${moreView || ''}`}>
+      <main key={`${tab}-${moreView || ''}`} ref={(el) => { if (el) el.scrollTop = 0; }}>
         {loading && <p className="mute">Loading…</p>}
         {err && (
           <div className="card" style={{ background: '#fff5f5', border: '1.5px solid #f6c9cb' }}>
@@ -884,7 +884,7 @@ export default function App() {
         )}
 
         {moreView && <button className="back-btn ghost" onClick={() => { setMoreView(null); setTab(previousTab); }}>‹ Back</button>}
-        {!moreView && tab === 'calendar' && <Cal d={d} go={(x) => { setPre(x); setTab('entry'); }} />}
+        {!moreView && tab === 'calendar' && <Cal d={d} />}
         {!moreView && tab === 'oil' && <OilHistory d={d} load={load} del={del} edit={(record) => setRecordEditor({ col: 'expenses', record })} add={(carId) => { setPre({ mode: 'expense', category: 'Oil change', carId }); setTab('entry'); }} />}
         {!moreView && tab === 'entry' && <Entry {...{ d, car, drv, carOpts, drvOpts, load, del, pre }} edit={(col, record) => setRecordEditor({ col, record })} />}
         {!moreView && tab === 'reports' && <Reports {...{ d, car, drv }} />}
@@ -1235,11 +1235,14 @@ function Reports({ d, car, drv }) {
         const have = new Set(ce.map((x) => x.date));
         const absent = from <= to ? days(from, to).filter((x) => !have.has(x)).length : 0;
         const earning = ce.reduce((a, x) => a + x.earning, 0), expense = exp.filter((x) => x.carId === c._id).reduce((a, x) => a + x.amount, 0);
-        return { id: c._id, name: c.name, earning, expense, days: have.size, absent };
+        return { id: c._id, name: c.name, number: c.number, earning, expense, absent };
       })
     : d.drivers.map((c) => {
         const ce = ent.filter((x) => x.driverId === c._id);
-        return { id: c._id, name: c.name, earning: ce.reduce((a, x) => a + x.earning, 0), days: new Set(ce.map((x) => x.date)).size };
+        const from = [s, c.joinDate || s].sort().pop(), to = e < t ? e : t;
+        const have = new Set(ce.map((x) => x.date));
+        const absent = from <= to ? days(from, to).filter((x) => !have.has(x)).length : 0;
+        return { id: c._id, name: c.name, earning: ce.reduce((a, x) => a + x.earning, 0), absent };
       });
   const E = ent.reduce((a, x) => a + x.earning, 0), X = exp.reduce((a, x) => a + x.amount, 0);
   const byCat = Object.entries(exp.reduce((o, x) => ((o[x.category] = (o[x.category] || 0) + x.amount), o), {}));
@@ -1272,24 +1275,8 @@ function Reports({ d, car, drv }) {
 
   return (
     <>
-      <div className="row seg" style={{ marginBottom: 8 }}>{[['day', 'Daily'], ['month', 'Monthly'], ['year', 'Yearly']].map(([k, l]) => <button key={k} className={p === k ? 'on' : ''} onClick={() => setP(k)}>{l}</button>)}</div>
-      <div className="card">
-        {p === 'year'
-          ? <input type="number" value={val.year} onChange={(x) => setVal({ ...val, year: x.target.value })} />
-          : <input type={p === 'day' ? 'date' : 'month'} value={val[p]} onChange={(x) => setVal({ ...val, [p]: x.target.value })} />}
-      </div>
-      <div className="tot"><div><small className="mute">Earning</small><b className="earn"><Count v={E} /></b></div><div><small className="mute">Expense</small><b className="exp"><Count v={X} /></b></div><div><small className="mute">Net</small><b><Count v={E - X} /></b></div></div>
-      <div className="row seg" style={{ marginBottom: 8 }}><button className={by === 'car' ? 'on' : ''} onClick={() => setBy('car')}>Car-wise</button><button className={by === 'driver' ? 'on' : ''} onClick={() => setBy('driver')}>Driver-wise</button></div>
-      {rows.length === 0 && <p className="mute">Add a {by} first.</p>}
-      {rows.map((r) => (
-        <div className="card" key={r.id}>
-          <div className="between"><b>{r.name}</b><span className="earn">{rs(r.earning)}</span></div>
-          <div className="mute">Worked {r.days} days{by === 'car' && <> · <span className="abs">Absent {r.absent} days</span> · Expense {rs(r.expense)} · Net {rs(r.earning - r.expense)}</>}</div>
-        </div>
-      ))}
-      {byCat.length > 0 && <div className="card"><b>Expense by category</b>{byCat.map(([k, a]) => <div className="between mute" key={k}><span>{k}</span><span>{rs(a)}</span></div>)}</div>}
-
-      <div className="card" style={{ marginTop: 14 }}>
+      {/* PDF section at TOP */}
+      <div className="card" style={{ marginBottom: 14 }}>
         <b style={{ fontSize: 16 }}>Download Monthly PDF Report</b>
         <div className="row seg" style={{ margin: '10px 0 8px' }}>
           <button className={pdfType === 'driver' ? 'on' : ''} onClick={() => { setPdfType('driver'); setPdfTarget(''); }}>Driver-wise</button>
@@ -1317,15 +1304,40 @@ function Reports({ d, car, drv }) {
         </div>
       </div>
 
+      {/* Stats / filter below PDF section */}
+      <div className="row seg" style={{ marginBottom: 8 }}>{[['day', 'Daily'], ['month', 'Monthly'], ['year', 'Yearly']].map(([k, l]) => <button key={k} className={p === k ? 'on' : ''} onClick={() => setP(k)}>{l}</button>)}</div>
+      <div className="card">
+        {p === 'year'
+          ? <input type="number" value={val.year} onChange={(x) => setVal({ ...val, year: x.target.value })} />
+          : <input type={p === 'day' ? 'date' : 'month'} value={val[p]} onChange={(x) => setVal({ ...val, [p]: x.target.value })} />}
+      </div>
+      <div className="tot"><div><small className="mute">Earning</small><b className="earn"><Count v={E} /></b></div><div><small className="mute">Expense</small><b className="exp"><Count v={X} /></b></div><div><small className="mute">Net</small><b><Count v={E - X} /></b></div></div>
+      <div className="row seg" style={{ marginBottom: 8 }}><button className={by === 'car' ? 'on' : ''} onClick={() => setBy('car')}>Car-wise</button><button className={by === 'driver' ? 'on' : ''} onClick={() => setBy('driver')}>Driver-wise</button></div>
+      {rows.length === 0 && <p className="mute">Add a {by} first.</p>}
+      {rows.map((r) => {
+        const label = by === 'car' && r.number ? `${r.name} (${r.number})` : r.name;
+        return (
+          <div className="card" key={r.id}>
+            <div className="between"><b>{label}</b><b className="earn">{rs(r.earning)}</b></div>
+            <div className="mute" style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {by === 'car'
+                ? <><span className="abs">Absent {r.absent} days</span>{' · '}Expense {rs(r.expense)}{' · '}Net {rs(r.earning - r.expense)}</>
+                : <span className="abs">Absent {r.absent} days</span>}
+            </div>
+          </div>
+        );
+      })}
+      {byCat.length > 0 && <div className="card"><b>Expense by category</b>{byCat.map(([k, a]) => <div className="between mute" key={k}><span>{k}</span><span>{rs(a)}</span></div>)}</div>}
     </>
   );
 }
 
 const short = (n) => (n >= 1000 ? (n / 1000).toFixed(n % 1000 ? 1 : 0) + 'k' : n);
-function Cal({ d, go }) {
+function Cal({ d }) {
   const [by, setBy] = useState('driver');
   const [id, setId] = useState('');
   const [m, setM] = useState(local().slice(0, 7));
+  const [popup, setPopup] = useState(null); // { dt, entries, expenses }
   const list = by === 'driver' ? d.drivers : d.cars;
   const sel = id || list[0]?._id;
   const o = list.find((x) => x._id === sel) || {};
@@ -1342,9 +1354,20 @@ function Cal({ d, go }) {
   const cnt = (c) => cells.filter((x) => x && cls(x) === c).length;
   const tot = cells.reduce((a, x) => a + (x ? sum[x] || 0 : 0), 0);
   const shift = (k) => { const x = new Date(y, mo - 1 + k, 1); setM(`${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`); };
-  const pick = (dt) => go(by === 'driver'
-    ? { date: dt, driverId: sel, carId: d.cars.find((c) => c.driverId === sel)?._id || mine[0]?.carId }
-    : { date: dt, carId: sel, driverId: o.driverId });
+
+  const pick = (dt) => {
+    const dayEntries = d.entries.filter((e) => e.date === dt && e[by === 'driver' ? 'driverId' : 'carId'] === sel);
+    const dayExpenses = d.expenses.filter((e) => e.date === dt && e.carId === (by === 'car' ? sel : dayEntries[0]?.carId));
+    setPopup({ dt, entries: dayEntries, expenses: dayExpenses });
+  };
+
+  const carLabel = (carId) => {
+    const c = d.cars.find((x) => x._id === carId);
+    if (!c) return '—';
+    return c.number ? `${c.name} (${c.number})` : c.name;
+  };
+  const drvLabel = (drvId) => d.drivers.find((x) => x._id === drvId)?.name || '—';
+
   return (
     <>
       <div className="row seg" style={{ marginBottom: 8 }}>
@@ -1369,9 +1392,52 @@ function Cal({ d, go }) {
               : <i key={'e' + i} />)}
           </div>
           <div className="legend"><span><i style={{ background: '#0f9d6a' }} />Present (money received)</span><span><i style={{ background: '#e5484d' }} />Absent (no entry)</span><span><i style={{ background: '#ffe8b8' }} />Entry with Rs 0</span></div>
-          <p className="mute" style={{ marginBottom: 0 }}>Kisi din par tap karo, us din ki entry khul jayegi.</p>
+          <p className="mute" style={{ marginBottom: 0 }}>Date par tap karo, us din ki details dekho.</p>
         </div>
       </>}
+
+      {/* Day detail popup */}
+      {popup && (
+        <div className="sheet" onClick={() => setPopup(null)}>
+          <div className="card" onClick={(e) => e.stopPropagation()} style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+            <div className="between" style={{ marginBottom: 10 }}>
+              <b style={{ fontSize: 16 }}>{popup.dt}</b>
+              <button className="ghost close-more" onClick={() => setPopup(null)} aria-label="Close">×</button>
+            </div>
+            {popup.entries.length === 0 && popup.expenses.length === 0
+              ? <p className="mute" style={{ margin: 0 }}>Is din ki koi entry nahi.</p>
+              : null}
+            {popup.entries.length > 0 && (
+              <>
+                <b style={{ fontSize: 13 }}>Earning</b>
+                {popup.entries.map((e) => (
+                  <div key={e._id} className="card" style={{ marginTop: 6, padding: '8px 10px' }}>
+                    <div className="between">
+                      <span><b>{by === 'driver' ? carLabel(e.carId) : drvLabel(e.driverId)}</b></span>
+                      <b className="earn">Rs {Math.round(e.earning).toLocaleString('en-US')}</b>
+                    </div>
+                    {e.note && <div className="mute" style={{ fontSize: 12, marginTop: 3 }}>{e.note}</div>}
+                  </div>
+                ))}
+              </>
+            )}
+            {popup.expenses.length > 0 && (
+              <>
+                <b style={{ fontSize: 13, display: 'block', marginTop: 10 }}>Expenses</b>
+                {popup.expenses.map((e) => (
+                  <div key={e._id} className="card" style={{ marginTop: 6, padding: '8px 10px' }}>
+                    <div className="between">
+                      <span>{e.category}{e.odometer != null ? ` (${Number(e.odometer).toLocaleString('en-US')} km)` : ''}</span>
+                      <b className="exp">Rs {Math.round(e.amount).toLocaleString('en-US')}</b>
+                    </div>
+                    {e.note && <div className="mute" style={{ fontSize: 12, marginTop: 3 }}>{e.note}</div>}
+                  </div>
+                ))}
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </>
   );
 }
