@@ -884,7 +884,7 @@ export default function App() {
         )}
 
         {moreView && <button className="back-btn ghost" onClick={() => { setMoreView(null); setTab(previousTab); }}>‹ Back</button>}
-        {!moreView && tab === 'calendar' && <Cal d={d} />}
+        {!moreView && tab === 'calendar' && <Cal d={d} edit={(col, record) => setRecordEditor({ col, record })} onEditDate={(dt) => { setPre({ date: dt }); setTab('entry'); }} />}
         {!moreView && tab === 'oil' && <OilHistory d={d} load={load} del={del} edit={(record) => setRecordEditor({ col: 'expenses', record })} add={(carId) => { setPre({ mode: 'expense', category: 'Oil change', carId }); setTab('entry'); }} />}
         {!moreView && tab === 'entry' && <Entry {...{ d, car, drv, carOpts, drvOpts, load, del, pre }} edit={(col, record) => setRecordEditor({ col, record })} />}
         {!moreView && tab === 'reports' && <Reports {...{ d, car, drv }} />}
@@ -1333,7 +1333,7 @@ function Reports({ d, car, drv }) {
 }
 
 const short = (n) => (n >= 1000 ? (n / 1000).toFixed(n % 1000 ? 1 : 0) + 'k' : n);
-function Cal({ d }) {
+function Cal({ d, edit, onEditDate }) {
   const [by, setBy] = useState('driver');
   const [id, setId] = useState('');
   const [m, setM] = useState(local().slice(0, 7));
@@ -1400,41 +1400,76 @@ function Cal({ d }) {
       {popup && (
         <div className="sheet" onClick={() => setPopup(null)}>
           <div className="card" onClick={(e) => e.stopPropagation()} style={{ maxHeight: '80vh', overflowY: 'auto' }}>
-            <div className="between" style={{ marginBottom: 10 }}>
+            <div style={{ marginBottom: 12 }}>
               <b style={{ fontSize: 16 }}>{popup.dt}</b>
-              <button className="ghost close-more" onClick={() => setPopup(null)} aria-label="Close">×</button>
             </div>
             {popup.entries.length === 0 && popup.expenses.length === 0
-              ? <p className="mute" style={{ margin: 0 }}>Is din ki koi entry nahi.</p>
+              ? <p className="mute" style={{ margin: '8px 0 16px' }}>Is din ki koi entry nahi.</p>
               : null}
             {popup.entries.length > 0 && (
               <>
                 <b style={{ fontSize: 13 }}>Earning</b>
                 {popup.entries.map((e) => (
-                  <div key={e._id} className="card" style={{ marginTop: 6, padding: '8px 10px' }}>
-                    <div className="between">
-                      <span><b>{by === 'driver' ? carLabel(e.carId) : drvLabel(e.driverId)}</b></span>
-                      <b className="earn">Rs {Math.round(e.earning).toLocaleString('en-US')}</b>
+                  <div key={e._id} style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div className="card" style={{ margin: 0, padding: '10px 12px' }}>
+                      <div className="between">
+                        <span><b>{by === 'driver' ? carLabel(e.carId) : drvLabel(e.driverId)}</b></span>
+                        <b className="earn">Rs {Math.round(e.earning).toLocaleString('en-US')}</b>
+                      </div>
                     </div>
-                    {e.note && <div className="mute" style={{ fontSize: 12, marginTop: 3 }}>{e.note}</div>}
+                    {e.note && (
+                      <div className="card" style={{ margin: 0, padding: '10px 12px' }}>
+                        <div className="mute" style={{ fontSize: 12 }}>{e.note}</div>
+                      </div>
+                    )}
                   </div>
                 ))}
               </>
             )}
             {popup.expenses.length > 0 && (
               <>
-                <b style={{ fontSize: 13, display: 'block', marginTop: 10 }}>Expenses</b>
+                <b style={{ fontSize: 13, display: 'block', marginTop: 12 }}>Expenses</b>
                 {popup.expenses.map((e) => (
-                  <div key={e._id} className="card" style={{ marginTop: 6, padding: '8px 10px' }}>
-                    <div className="between">
-                      <span>{e.category}{e.odometer != null ? ` (${Number(e.odometer).toLocaleString('en-US')} km)` : ''}</span>
-                      <b className="exp">Rs {Math.round(e.amount).toLocaleString('en-US')}</b>
+                  <div key={e._id} style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div className="card" style={{ margin: 0, padding: '10px 12px' }}>
+                      <div className="between">
+                        <span>{e.category}{e.odometer != null ? ` (${Number(e.odometer).toLocaleString('en-US')} km)` : ''}</span>
+                        <b className="exp">Rs {Math.round(e.amount).toLocaleString('en-US')}</b>
+                      </div>
                     </div>
-                    {e.note && <div className="mute" style={{ fontSize: 12, marginTop: 3 }}>{e.note}</div>}
+                    {e.note && (
+                      <div className="card" style={{ margin: 0, padding: '10px 12px' }}>
+                        <div className="mute" style={{ fontSize: 12 }}>{e.note}</div>
+                      </div>
+                    )}
                   </div>
                 ))}
               </>
             )}
+            <div className="row" style={{ marginTop: 16 }}>
+              <button className="ghost" style={{ flex: 1 }} onClick={() => setPopup(null)}>
+                Close
+              </button>
+              <button
+                className="cta"
+                style={{ flex: 1 }}
+                onClick={() => {
+                  const dt = popup.dt;
+                  const firstEntry = popup.entries[0];
+                  const firstExpense = popup.expenses[0];
+                  setPopup(null);
+                  if (firstEntry && edit) {
+                    edit('entries', firstEntry);
+                  } else if (firstExpense && edit) {
+                    edit('expenses', firstExpense);
+                  } else if (onEditDate) {
+                    onEditDate(dt);
+                  }
+                }}
+              >
+                Edit
+              </button>
+            </div>
           </div>
         </div>
       )}
