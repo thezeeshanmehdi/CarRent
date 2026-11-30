@@ -1,4 +1,4 @@
-const CACHE_NAME = 'carrent-v4';
+const CACHE_NAME = 'carrent-v5';
 const STATIC_ASSETS = [
   '/',
   '/manifest.webmanifest',
@@ -34,7 +34,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Static assets (Next.js compiled assets, fonts, icons): Cache-first
-  if (url.pathname.startsWith('/_next/static/') || url.pathname.match(/\.(png|jpg|jpeg|svg|ico|woff2?)$/)) {
+  if (url.pathname.startsWith('/_next/static/') || url.pathname.match(/\.(png|jpg|jpeg|svg|ico|woff2?|ttf)$/)) {
     event.respondWith(
       caches.match(req).then((cached) => {
         if (cached) return cached;

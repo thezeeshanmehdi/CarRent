@@ -1255,11 +1255,12 @@ function Reports({ d, car, drv }) {
       if (pdfType === 'driver') {
         const drvObj = d.drivers.find((x) => x._id === targetId);
         fileName = `${(drvObj?.name || 'Driver').trim().replace(/[^\w\s-]/g, '').replace(/\s+/g, '_')}_${pdfMonth}.pdf`;
-        doc = generateDriverPdf({ d, driverId: targetId, month: pdfMonth });
+        doc = await generateDriverPdf({ d, driverId: targetId, month: pdfMonth });
       } else {
         const carObj = d.cars.find((x) => x._id === targetId);
-        fileName = `${(carObj?.name || 'Car').trim().replace(/[^\w\s-]/g, '').replace(/\s+/g, '_')}_${pdfMonth}.pdf`;
-        doc = generateCarPdf({ d, carId: targetId, month: pdfMonth });
+        const carLabel = [carObj?.name || 'Car', carObj?.number].filter(Boolean).join('_');
+        fileName = `${carLabel.trim().replace(/[^\w\s-]/g, '').replace(/\s+/g, '_')}_${pdfMonth}.pdf`;
+        doc = await generateCarPdf({ d, carId: targetId, month: pdfMonth });
       }
       await downloadOrSharePdf(doc, fileName, isShare);
     } catch (err) {
